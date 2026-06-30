@@ -42,3 +42,4 @@ pet-hospital-admin/dist/
 *.log
 application-local.yml
 application-local.yaml
+backup-*
