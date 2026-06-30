@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petclinic.modules.mapper.DrugMapper">
+    <select id="selectListWithStock"
+            resultType="com.petclinic.modules.vo.DrugVO">
+
+        SELECT
+            d.id,
+            d.name,
+            d.spec,
+            d.unit,
+            d.price,
+            d.warning_threshold AS warningThreshold,
+            d.status,
+            IFNULL(s.quantity,0) AS quantity,
+            d.created_at AS createdAt
+        FROM drug d
+                 LEFT JOIN drug_stock s ON d.id = s.drug_id
+        WHERE d.is_deleted = 0
+
+    </select>
+
+</mapper>

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petclinic.modules.mapper.PrescriptionMapper">
+
+    <sql id="pageSelect">
+        SELECT
+            pr.id,
+            pr.medical_record_id AS medicalRecordId,
+            pr.total_amount AS totalAmount,
+            pr.status,
+            pr.created_at AS createdAt,
+            pr.dispensed_at AS dispensedAt,
+            mr.pet_id AS petId,
+            p.name AS petName,
+            o.real_name AS ownerName,
+            d.real_name AS doctorName,
+            (
+                SELECT COUNT(1)
+                FROM prescription_item pi
+                WHERE pi.prescription_id = pr.id
+                  AND pi.is_deleted = 0
+            ) AS itemCount
+        FROM prescription pr
+                 INNER JOIN medical_record mr
+                            ON pr.medical_record_id = mr.id AND mr.is_deleted = 0
+                 LEFT JOIN pet p ON mr.pet_id = p.id
+                 LEFT JOIN appointment apt ON mr.appointment_id = apt.id
+                 LEFT JOIN sys_user o ON apt.owner_id = o.id
+                 LEFT JOIN sys_user d ON mr.doctor_id = d.id
+        WHERE pr.is_deleted = 0
+    </sql>
+
+    <select id="selectPageByStatus"
+            resultType="com.petclinic.modules.vo.PrescriptionPageVO">
+        <include refid="pageSelect"/>
+        <if test="status != null and status != ''">
+            AND pr.status = #{status}
+        </if>
+        ORDER BY pr.created_at DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countByStatus" resultType="java.lang.Long">
+        SELECT COUNT(1)
+        FROM prescription pr
+        WHERE pr.is_deleted = 0
+        <if test="status != null and status != ''">
+            AND pr.status = #{status}
+        </if>
+    </select>
+
+</mapper>

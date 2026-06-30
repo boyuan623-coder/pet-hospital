@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.petclinic.modules.mapper.AppointmentMapper">
+
+    <!-- ======================= -->
+    <!--        统计相关          -->
+    <!-- ======================= -->
+
+    <!-- 只统计已支付/已确认订单 -->
+    <select id="statistics"
+            resultType="com.petclinic.modules.vo.StatisticsVO">
+        SELECT
+            DATE(appointment_time)  AS date,
+            COUNT(*)                AS appointmentCount,
+            IFNULL(SUM(fee), 0)     AS income
+        FROM appointment
+        WHERE is_deleted = 0
+          AND status IN ('CONFIRMED', 'FINISHED')
+          AND appointment_time <![CDATA[ >= ]]> #{startDate}
+          AND appointment_time <![CDATA[ <= ]]> #{endDate}
+        GROUP BY DATE(appointment_time)
+        ORDER BY date
+    </select>
+
+    <select id="statisticsPage"
+            resultType="com.petclinic.modules.vo.StatisticsVO">
+        SELECT
+            DATE(appointment_time)  AS date,
+            COUNT(*)                AS appointmentCount,
+            IFNULL(SUM(fee), 0)     AS income
+        FROM appointment
+        WHERE is_deleted = 0
+          AND status IN ('CONFIRMED', 'FINISHED')
+          AND appointment_time <![CDATA[ >= ]]> #{startDate}
+          AND appointment_time <![CDATA[ <= ]]> #{endDate}
+        GROUP BY DATE(appointment_time)
+        ORDER BY date DESC
+            LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="statisticsCount"
+            resultType="java.lang.Long">
+        SELECT COUNT(DISTINCT DATE(appointment_time))
+        FROM appointment
+        WHERE is_deleted = 0
+          AND status IN ('CONFIRMED', 'FINISHED')
+          AND appointment_time <![CDATA[ >= ]]> #{startDate}
+          AND appointment_time <![CDATA[ <= ]]> #{endDate}
+    </select>
+
+    <!-- ======================= -->
+    <!--    预约分页（核心）      -->
+    <!-- ======================= -->
+
+    <select id="selectPage"
+            resultType="com.petclinic.modules.vo.AppointmentPageVO">
+
+        SELECT
+        a.id,
+
+        a.owner_id            AS ownerId,        <!-- ⭐新增 -->
+        o.real_name           AS ownerName,      <!-- ⭐新增 -->
+
+        a.pet_id              AS petId,
+        p.name                AS petName,
+
+        a.doctor_id           AS doctorId,
+        u.real_name           AS doctorName,
+
+        a.appointment_time    AS appointmentTime,
+        a.fee,
+        a.status,
+
+        CASE
+        WHEN mr.id IS NULL THEN FALSE
+        ELSE TRUE
+        END AS hasMedicalRecord
+
+        FROM appointment a
+
+        LEFT JOIN pet p
+        ON a.pet_id = p.id
+
+        LEFT JOIN sys_user u
+        ON a.doctor_id = u.id
+
+        LEFT JOIN sys_user o            <!-- ⭐新增 -->
+        ON a.owner_id = o.id           <!-- ⭐新增 -->
+
+        LEFT JOIN medical_record mr
+        ON mr.appointment_id = a.id
+        AND mr.is_deleted = 0
+
+        WHERE a.is_deleted = 0
+
+        <if test="doctorId != null">
+            AND a.doctor_id = #{doctorId}
+        </if>
+
+        <if test="petName != null and petName != ''">
+            AND p.name LIKE CONCAT('%', #{petName}, '%')
+        </if>
+
+        ORDER BY a.appointment_time DESC
+    </select>
+
+    <!-- ======================= -->
+    <!--     医生端分页（可选）    -->
+    <!-- ======================= -->
+
+    <select id="selectDoctorAppointmentPage"
+            resultType="com.petclinic.modules.vo.AppointmentPageVO">
+
+        SELECT
+            a.id,
+            a.pet_id               AS petId,
+            p.name                 AS petName,
+            a.doctor_id            AS doctorId,
+            u.real_name            AS doctorName,
+            a.appointment_time     AS appointmentTime,
+            a.fee,
+            a.status,
+            CASE
+                WHEN mr.id IS NULL THEN FALSE
+                ELSE TRUE
+                END AS hasMedicalRecord
+        FROM appointment a
+                 LEFT JOIN pet p
+                           ON a.pet_id = p.id
+                 LEFT JOIN sys_user u
+                           ON a.doctor_id = u.id
+                 LEFT JOIN medical_record mr
+                           ON mr.appointment_id = a.id
+                               AND mr.is_deleted = 0
+        WHERE a.is_deleted = 0
+          AND a.doctor_id = #{doctorId}
+        ORDER BY a.appointment_time DESC
+    </select>
+
+    <!-- 超时未支付自动失效 -->
+    <update id="expireUnpaid">
+        UPDATE appointment
+        SET status = 'EXPIRED',
+            updated_at = NOW()
+        WHERE is_deleted = 0
+          AND status = 'PENDING'
+          AND expire_time <![CDATA[ <= ]]> NOW()
+    </update>
+
+    <select id="selectOwnerPage" resultType="com.petclinic.modules.vo.AppointmentPageVO">
+        SELECT
+            a.id,
+            a.pet_id AS petId,
+            p.name AS petName,
+            a.doctor_id AS doctorId,
+            d.real_name AS doctorName,
+            a.appointment_time AS appointmentTime,
+            a.fee,
+            a.status,
+            CASE
+                WHEN mr.id IS NOT NULL THEN TRUE
+                ELSE FALSE
+                END AS hasMedicalRecord
+        FROM appointment a
+                 LEFT JOIN pet p ON a.pet_id = p.id
+                 LEFT JOIN sys_user d ON a.doctor_id = d.id
+                 LEFT JOIN medical_record mr ON mr.appointment_id = a.id AND mr.is_deleted = 0
+        WHERE a.is_deleted = 0
+          AND a.owner_id = #{ownerId}
+        ORDER BY a.appointment_time DESC
+    </select>
+</mapper>

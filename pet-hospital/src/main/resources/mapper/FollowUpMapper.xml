@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.petclinic.modules.mapper.FollowUpMapper">
+
+    <resultMap id="FollowUpVOMap" type="com.petclinic.modules.vo.FollowUpVO">
+        <id property="id" column="id"/>
+        <result property="petId" column="pet_id"/>
+        <result property="petName" column="pet_name"/>
+        <result property="ownerId" column="owner_id"/>
+        <result property="ownerName" column="owner_name"/>
+        <result property="doctorId" column="doctor_id"/>
+        <result property="doctorName" column="doctor_name"/>
+        <result property="medicalRecordId" column="medical_record_id"/>
+        <result property="medicalRecordNo" column="medical_record_no"/>
+        <result property="followTime" column="follow_time"/>
+        <result property="channel" column="channel"/>
+        <result property="content" column="content"/>
+        <result property="result" column="result"/>
+        <result property="status" column="status"/>
+        <result property="remark" column="remark"/>
+        <result property="needRecheck" column="need_recheck"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <sql id="BaseFollowUpVoSelect">
+        SELECT
+            f.id,
+            f.pet_id,
+            p.name AS pet_name,
+            f.owner_id,
+            o.real_name AS owner_name,
+            f.doctor_id,
+            d.real_name AS doctor_name,
+            f.medical_record_id,
+            CAST(mr.id AS CHAR) AS medical_record_no,
+            f.follow_time,
+            f.channel,
+            f.content,
+            f.result,
+            f.status,
+            f.remark,
+            f.need_recheck,
+            f.created_at
+        FROM follow_up f
+                 LEFT JOIN pet p ON f.pet_id = p.id AND p.is_deleted = 0
+                 LEFT JOIN sys_user o ON f.owner_id = o.id AND o.is_deleted = 0
+                 LEFT JOIN sys_user d ON f.doctor_id = d.id AND d.is_deleted = 0
+                 LEFT JOIN medical_record mr ON f.medical_record_id = mr.id AND mr.is_deleted = 0
+    </sql>
+
+    <select id="selectFollowUpVoPage" resultMap="FollowUpVOMap">
+        <include refid="BaseFollowUpVoSelect"/>
+        <where>
+            f.is_deleted = 0
+
+            <if test="query != null">
+                <if test="query.petId != null">
+                    AND f.pet_id = #{query.petId}
+                </if>
+                <if test="query.ownerId != null">
+                    AND f.owner_id = #{query.ownerId}
+                </if>
+                <if test="query.doctorId != null">
+                    AND f.doctor_id = #{query.doctorId}
+                </if>
+                <if test="query.medicalRecordId != null">
+                    AND f.medical_record_id = #{query.medicalRecordId}
+                </if>
+                <if test="query.channel != null and query.channel != ''">
+                    AND f.channel = #{query.channel}
+                </if>
+                <if test="query.result != null and query.result != ''">
+                    AND f.result LIKE CONCAT('%', #{query.result}, '%')
+                </if>
+                <if test="query.status != null and query.status != ''">
+                    AND f.status = #{query.status}
+                </if>
+                <if test="query.needRecheck != null">
+                    AND f.need_recheck = #{query.needRecheck}
+                </if>
+                <if test="query.petName != null and query.petName != ''">
+                    AND p.name LIKE CONCAT('%', #{query.petName}, '%')
+                </if>
+                <if test="query.ownerName != null and query.ownerName != ''">
+                    AND o.real_name LIKE CONCAT('%', #{query.ownerName}, '%')
+                </if>
+                <if test="query.doctorName != null and query.doctorName != ''">
+                    AND d.real_name LIKE CONCAT('%', #{query.doctorName}, '%')
+                </if>
+                <if test="query.startFollowTime != null">
+                    AND f.follow_time <![CDATA[>=]]> #{query.startFollowTime}
+                </if>
+                <if test="query.endFollowTime != null">
+                    AND f.follow_time <![CDATA[<=]]> #{query.endFollowTime}
+                </if>
+            </if>
+        </where>
+        ORDER BY
+        CASE
+        WHEN f.status = 'PENDING' THEN 1
+        WHEN f.status = 'RECHECK' THEN 2
+        WHEN f.status = 'FAILED' THEN 3
+        WHEN f.status = 'FINISHED' THEN 4
+        ELSE 5
+        END,
+        f.follow_time DESC,
+        f.id DESC
+    </select>
+
+    <select id="selectFollowUpVoById" resultMap="FollowUpVOMap">
+        <include refid="BaseFollowUpVoSelect"/>
+        <where>
+            f.is_deleted = 0
+            AND f.id = #{id}
+        </where>
+    </select>
+
+    <select id="selectRelationOptions" resultType="com.petclinic.modules.vo.FollowupRelationVO">
+        SELECT
+            mr.id AS medicalRecordId,
+            CAST(mr.id AS CHAR) AS recordNo,
+            p.id AS petId,
+            p.name AS petName,
+
+            u.id AS ownerId,
+            u.real_name AS ownerName,
+
+            d.id AS doctorId,
+            d.real_name AS doctorName
+        FROM medical_record mr
+                 INNER JOIN appointment a ON mr.appointment_id = a.id AND a.is_deleted = 0
+                 LEFT JOIN pet p ON mr.pet_id = p.id AND p.is_deleted = 0
+                 LEFT JOIN sys_user u ON p.owner_id = u.id AND u.is_deleted = 0
+                 LEFT JOIN sys_user d ON mr.doctor_id = d.id AND d.is_deleted = 0
+        WHERE mr.is_deleted = 0
+          AND a.status = 'FINISHED'
+        ORDER BY mr.id DESC
+    </select>
+
+</mapper>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petclinic.modules.mapper.PrescriptionItemMapper">
+    <select id="selectByPrescriptionId"
+            resultType="com.petclinic.modules.vo.PrescriptionItemVO">
+
+        SELECT
+            pi.id,
+            pi.prescription_id AS prescriptionId,
+            pi.drug_id AS drugId,
+            d.name AS drugName,
+            pi.quantity,
+            pi.unit_price AS unitPrice,
+            pi.usage_note AS usageNote
+        FROM prescription_item pi
+                 LEFT JOIN drug d ON pi.drug_id = d.id
+        WHERE pi.prescription_id = #{prescriptionId}
+          AND pi.is_deleted = 0
+    </select>
+
+</mapper>

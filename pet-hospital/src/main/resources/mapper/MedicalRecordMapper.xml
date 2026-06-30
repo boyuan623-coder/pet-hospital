@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.petclinic.modules.mapper.MedicalRecordMapper">
+
+    <!-- ========================= -->
+    <!-- 基础 ResultMap -->
+    <!-- ========================= -->
+    <resultMap id="MedicalRecordMap" type="com.petclinic.modules.entity.MedicalRecord">
+        <id     column="id"              property="id"/>
+        <result column="appointment_id"  property="appointmentId"/>
+        <result column="pet_id"          property="petId"/>
+        <result column="doctor_id"       property="doctorId"/>
+        <result column="chief_complaint" property="chiefComplaint"/>
+        <result column="exam_result"     property="examResult"/>
+        <result column="diagnosis"       property="diagnosis"/>
+        <result column="treatment_plan"  property="treatmentPlan"/>
+        <result column="created_at"      property="createdAt"/>
+        <result column="updated_at"      property="updatedAt"/>
+    </resultMap>
+
+    <!-- 根据预约ID查询病例 -->
+    <select id="selectByAppointmentId"
+            resultMap="MedicalRecordMap">
+        SELECT
+            id, appointment_id, pet_id, doctor_id,
+            chief_complaint, exam_result,
+            diagnosis, treatment_plan,
+            created_at, updated_at
+        FROM medical_record
+        WHERE appointment_id = #{appointmentId}
+          AND is_deleted = 0
+            LIMIT 1
+    </select>
+
+    <!-- 查询宠物历史病例 -->
+    <select id="selectHistoryByPet"
+            resultType="com.petclinic.modules.vo.MedicalRecordHistoryVO">
+
+        SELECT
+        mr.id AS medicalRecordId,
+        mr.appointment_id AS appointmentId,
+
+        -- ⭐ 核心补充字段
+        mr.chief_complaint AS chiefComplaint,
+        mr.exam_result AS examResult,
+        mr.diagnosis,
+        mr.treatment_plan AS treatmentPlan,
+
+        mr.created_at AS createdAt,
+        a.appointment_time AS appointmentTime,
+        u.real_name AS doctorName,
+        p.id AS prescriptionId
+
+        FROM medical_record mr
+        JOIN appointment a ON mr.appointment_id = a.id
+        JOIN sys_user u ON mr.doctor_id = u.id
+        LEFT JOIN prescription p ON p.medical_record_id = mr.id
+
+        WHERE mr.pet_id = #{petId}
+        AND mr.is_deleted = 0
+
+        <if test="!isAdmin">
+            AND mr.doctor_id = #{doctorId}
+        </if>
+
+        ORDER BY mr.created_at DESC
+    </select>
+
+    <select id="selectOwnerPage" resultType="com.petclinic.modules.vo.MedicalRecordOwnerVO">
+        SELECT
+            mr.id,
+            mr.id AS medicalRecordId,
+            mr.appointment_id AS appointmentId,
+            a.pet_id AS petId,
+            p.name AS petName,
+            a.doctor_id AS doctorId,
+            u.real_name AS doctorName,
+            a.appointment_time AS appointmentTime,
+            mr.chief_complaint AS chiefComplaint,
+            mr.exam_result AS examResult,
+            mr.diagnosis AS diagnosis,
+            mr.treatment_plan AS treatmentPlan,
+            mr.created_at AS createdAt
+        FROM medical_record mr
+                 LEFT JOIN appointment a ON mr.appointment_id = a.id
+                 LEFT JOIN pet p ON a.pet_id = p.id
+                 LEFT JOIN sys_user u ON a.doctor_id = u.id
+        WHERE mr.is_deleted = 0
+          AND a.is_deleted = 0
+          AND p.is_deleted = 0
+          AND a.owner_id = #{ownerId}
+        ORDER BY mr.created_at DESC, mr.id DESC
+    </select>
+</mapper>

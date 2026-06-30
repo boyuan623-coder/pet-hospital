@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.petclinic.modules.mapper.InvoiceMapper">
+
+    <select id="selectPage"
+            resultType="com.petclinic.modules.vo.InvoicePageVO">
+        SELECT
+            i.id,
+            i.invoice_no AS invoiceNo,
+            i.prescription_id AS prescriptionId,
+            i.total_amount AS totalAmount,
+            i.pay_method AS payMethod,
+            i.pay_time AS payTime,
+            i.status,
+            i.created_at AS createdAt,
+            p.name AS petName,
+            o.real_name AS ownerName,
+            d.real_name AS doctorName
+        FROM invoice i
+                 LEFT JOIN pet p ON i.pet_id = p.id
+                 LEFT JOIN sys_user o ON i.owner_id = o.id
+                 LEFT JOIN prescription pr ON i.prescription_id = pr.id
+                 LEFT JOIN medical_record mr ON pr.medical_record_id = mr.id
+                 LEFT JOIN sys_user d ON mr.doctor_id = d.id
+        WHERE i.is_deleted = 0
+        <if test="status != null and status != ''">
+            AND i.status = #{status}
+        </if>
+        ORDER BY i.created_at DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="selectPageCount" resultType="java.lang.Long">
+        SELECT COUNT(1)
+        FROM invoice i
+        WHERE i.is_deleted = 0
+        <if test="status != null and status != ''">
+            AND i.status = #{status}
+        </if>
+    </select>
+
+</mapper>
