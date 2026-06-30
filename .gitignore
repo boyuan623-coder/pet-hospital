@@ -1,0 +1,44 @@
+# ====================
+# IDE / Editor
+# ====================
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.classpath
+.project
+.settings/
+.apt_generated
+.factorypath
+.sts4-cache
+.nb-gradle/
+
+# ====================
+# OS
+# ====================
+.DS_Store
+Thumbs.db
+
+# ====================
+# Backend (pet-hospital)
+# ====================
+pet-hospital/target/
+pet-hospital/.mvn/wrapper/maven-wrapper.jar
+!pet-hospital/src/main/**/target/
+!pet-hospital/src/test/**/target/
+
+# ====================
+# Frontend (pet-hospital-admin)
+# ====================
+pet-hospital-admin/node_modules/
+pet-hospital-admin/dist/
+
+# ====================
+# Environment & Secrets
+# ====================
+.env.local
+.env.*.local
+*.log
+application-local.yml
+application-local.yaml
